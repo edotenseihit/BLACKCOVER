@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Video Site</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e0f13;color:#f2f2f2;font:15px system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+.box{aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+iframe,video{width:100%;height:100%;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button,label{background:#22252d;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+button.on{background:#c4202b}
+p{color:#a7aab3}
+</style></head><body><main>
+<h1>▶ My Video Site</h1>
+<div class="box" id="box"></div>
+<h2 id="now"></h2>
+<div class="row" id="servers"></div>
+<div class="row"><label>Play file from device<input type="file" id="file" accept="video/*" hidden></label></div>
+<h3>Videos</h3>
+<div class="row" id="list"></div>
+</main>
+<script>
+// EDIT HERE: one block per video.
+// drive = the ID in https://drive.google.com/file/d/THIS_PART/view
+// youtube = the ID in https://youtu.be/THIS_PART
+// Leave "" if you don't have that server.
+const VIDEOS = [
+  { title: "Video 1", drive: "", youtube: "" },
+  { title: "Video 2", drive: "", youtube: "" }
+];
+
+const $ = id => document.getElementById(id);
+const SERVERS = [
+  ["Server 1 (Drive)", "drive", id => "https://drive.google.com/file/d/" + id + "/preview"],
+  ["Server 2 (YouTube)", "youtube", id => "https://www.youtube.com/embed/" + id]
+];
+let video = VIDEOS[0], server = 0, localUrl;
+
+function mark(row, i) {
+  [...row.children].forEach((b, n) => b.classList.toggle("on", n === i));
+}
+function show() {
+  const [, key, url] = SERVERS[server];
+  $("now").textContent = video.title;
+  mark($("servers"), server);
+  $("box").textContent = "";
+  if (!video[key]) {
+    $("box").innerHTML = "<p style='padding:16px'>No link yet for this server.</p>";
+    return;
+  }
+  const f = document.createElement("iframe");
+  f.src = url(video[key]);
+  f.allow = "autoplay; fullscreen; encrypted-media";
+  f.allowFullscreen = true;
+  $("box").append(f);
+}
+function button(row, text, click) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.onclick = click;
+  $(row).append(b);
+}
+SERVERS.forEach((s, i) => button("servers", s[0], () => { server = i; show(); }));
+VIDEOS.forEach((v, i) => button("list", v.title, () => { video = v; show(); mark($("list"), i); }));
+$("file").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (localUrl) URL.revokeObjectURL(localUrl);
+  localUrl = URL.createObjectURL(file);
+  const v = document.createElement("video");
+  v.src = localUrl; v.controls = true; v.playsInline = true;
+  $("box").textContent = "";
+  $("box").append(v);
+  $("now").textContent = file.name;
+  mark($("servers"), -1);
+};
+show();
+mark($("list"), 0);
+</script></body></html>
